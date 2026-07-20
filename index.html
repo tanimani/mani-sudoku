@@ -84,14 +84,51 @@
         }
         .key:active { background-color: #e0e0e0; }
         .key.clear { color: #ff3b30; }
+
+        /* コントロール */
+        .controls {
+            width: 90vw;
+            max-width: 400px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .controls select, .controls button {
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            font-size: 0.95rem;
+        }
+        .controls button {
+            cursor: pointer;
+            color: #fff;
+            background: var(--input-color);
+            border: none;
+        }
+        .controls button.secondary {
+            background: #ff3b30;
+        }
     </style>
 </head>
 <body>
 
-    <h1>My オフライン数独</h1>
+    <h1>Sudoku mani</h1>
+
+    <div class="controls">
+        <select id="levelSelect" title="レベルを選択">
+            <option value="beginner">はじめて</option>
+            <option value="easy">らくしょう</option>
+            <option value="normal" selected>まぁまぁ</option>
+            <option value="hard">むず</option>
+            <option value="superHard">ちょーむず</option>
+        </select>
+        <button id="newPuzzleBtn">新しい問題</button>
+        <button id="resetBtn" class="secondary">リセット</button>
+    </div>
     
     <div class="board" id="board"></div>
-
     <div class="keypad">
         <div class="key" onclick="pressNumber(1)">1</div>
         <div class="key" onclick="pressNumber(2)">2</div>
@@ -107,12 +144,69 @@
 
 <script src="sudoku-patterns.js"></script>
 <script>
-    const initialBoard = sudokuPatterns.sample;
-
-    let currentBoard = [...initialBoard];
+    // 初期値は後で選択される。generateNewPuzzle() で設定するため let に変更
+    let initialBoard = [];
+    let currentBoard = [];
     let selectedIndex = null;
-
     const boardEl = document.getElementById('board');
+
+    // 各レベルを選ぶときの重み
+    const levelWeights = {
+        beginner: 1,
+        easy: 2,
+        normal: 4,
+        hard: 3,
+        superHard: 1
+    };
+
+    // 指定レベルの配列からランダムにパターンを返す
+    function pickPatternFromLevel(level) {
+        const list = sudokuPatterns[level];
+        if (!list) return null;
+
+        // もし list が 9x9 (長さ 81) の単一パターンならそのまま返す
+        if (Array.isArray(list) && list.length === 81 && typeof list[0] === 'number') {
+            return list;
+        }
+
+        // list が配列の配列（複数問題）ならランダムに1つ返す
+        if (Array.isArray(list) && list.length > 0) {
+            const idx = Math.floor(Math.random() * list.length);
+            return list[idx];
+        }
+
+        return null;
+    }
+
+    // 重みを使ってレベルを選ぶ
+    function pickWeightedLevel() {
+        const entries = Object.entries(levelWeights);
+        const total = entries.reduce((s, [, w]) => s + w, 0); // Fixed duplicate declaration
+        let r = Math.random() * total;
+        for (const [level, w] of entries) {
+            if (r < w) return level;
+            r -= w;
+        }
+        return entries[entries.length - 1][0];
+    }
+
+    // レベルに従って initialBoard を設定する
+    function generateNewPuzzle() {
+        const sel = document.getElementById('levelSelect').value;
+        let pattern = pickPatternFromLevel(sel); // Simplified
+
+        // フォールバック
+        if (!pattern) pattern = sudokuPatterns.sample;
+
+        // コピーして初期盤面として保持
+        initialBoard = [...pattern];
+        currentBoard = [...initialBoard];
+        selectedIndex = null;
+        createBoard();
+
+        // 選ばれたレベルをコンソールに出す
+        console.log('新しい問題:', sel);
+    }
 
     // 盤面の描画
     function createBoard() {
@@ -141,10 +235,11 @@
         
         // 前の選択を解除
         const cells = document.querySelectorAll('.cell');
-        if (selectedIndex !== null) cells[selectedIndex].classList.remove('selected');
+        if (selectedIndex !== null && cells[selectedIndex]) cells[selectedIndex].classList.remove('selected');
         
         selectedIndex = index;
-        cells[selectedIndex].classList.add('selected');
+        const cellsNow = document.querySelectorAll('.cell');
+        if (cellsNow[selectedIndex]) cellsNow[selectedIndex].classList.add('selected');
     }
 
     // 数字ボタンを押したとき
@@ -161,12 +256,23 @@
             cells[selectedIndex].textContent = num;
             cells[selectedIndex].classList.add('input');
         }
-        
-        // ここに重複チェックやクリア判定を入れることも可能です
     }
 
-    // 初期化
-    createBoard();
+    // リセット（現在の問題の初期状態に戻す）
+    function resetBoard() {
+        currentBoard = [...initialBoard];
+        selectedIndex = null;
+        createBoard();
+    }
+
+    // ボタンイベント
+    document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
+    document.getElementById('resetBtn').addEventListener('click', resetBoard);
+
+    // 初期化 — 最初はセレクト既定値（普通）に従い問題を生成
+    document.addEventListener('DOMContentLoaded', () => {
+        generateNewPuzzle(); // Call this after the DOM is fully loaded
+    });
 </script>
 </body>
 </html>
