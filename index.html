@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>My Sudoku</title>
+    <title>Mani Sudoku</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
@@ -93,6 +93,7 @@
             gap: 8px;
             align-items: center;
             margin-bottom: 12px;
+            flex-wrap: wrap;
         }
         .controls select, .controls button {
             padding: 8px 10px;
@@ -106,6 +107,9 @@
             color: #fff;
             background: var(--input-color);
             border: none;
+        }
+        .controls button.check {
+            background: #34c759; /* グリーン */
         }
         .controls button.secondary {
             background: #ff3b30;
@@ -125,6 +129,7 @@
             <option value="superHard">ちょーむず</option>
         </select>
         <button id="newPuzzleBtn">新しい問題</button>
+        <button id="checkBtn" class="check">チェック</button>
         <button id="resetBtn" class="secondary">リセット</button>
     </div>
     
@@ -144,68 +149,36 @@
 
 <script src="sudoku-patterns.js"></script>
 <script>
-    // 初期値は後で選択される。generateNewPuzzle() で設定するため let に変更
     let initialBoard = [];
     let currentBoard = [];
     let selectedIndex = null;
+    let currentPatternIndex = 0; // 現在選択中のパターンのインデックス
+    let currentLevel = 'normal';
+    
     const boardEl = document.getElementById('board');
 
-    // 各レベルを選ぶときの重み
-    const levelWeights = {
-        beginner: 1,
-        easy: 2,
-        normal: 4,
-        hard: 3,
-        superHard: 1
-    };
-
-    // 指定レベルの配列からランダムにパターンを返す
-    function pickPatternFromLevel(level) {
-        const list = sudokuPatterns[level];
-        if (!list) return null;
-
-        // もし list が 9x9 (長さ 81) の単一パターンならそのまま返す
-        if (Array.isArray(list) && list.length === 81 && typeof list[0] === 'number') {
-            return list;
-        }
-
-        // list が配列の配列（複数問題）ならランダムに1つ返す
-        if (Array.isArray(list) && list.length > 0) {
-            const idx = Math.floor(Math.random() * list.length);
-            return list[idx];
-        }
-
-        return null;
-    }
-
-    // 重みを使ってレベルを選ぶ
-    function pickWeightedLevel() {
-        const entries = Object.entries(levelWeights);
-        const total = entries.reduce((s, [, w]) => s + w, 0); // Fixed duplicate declaration
-        let r = Math.random() * total;
-        for (const [level, w] of entries) {
-            if (r < w) return level;
-            r -= w;
-        }
-        return entries[entries.length - 1][0];
-    }
-
-    // レベルに従って initialBoard を設定する
+    // レベルに従って initialBoard と正解インデックスを設定する
     function generateNewPuzzle() {
-        const sel = document.getElementById('levelSelect').value;
-        let pattern = pickPatternFromLevel(sel); // Simplified
+        currentLevel = document.getElementById('levelSelect').value;
+        const list = sudokuPatterns[currentLevel];
 
-        // フォールバック
-        if (!pattern) pattern = sudokuPatterns.sample;
+        if (Array.isArray(list) && list.length > 0) {
+            // 単一配列ではなく問題のリストの場合
+            if (Array.isArray(list[0])) {
+                currentPatternIndex = Math.floor(Math.random() * list.length);
+                initialBoard = [...list[currentPatternIndex]];
+            } else {
+                currentPatternIndex = 0;
+                initialBoard = [...list];
+            }
+        } else {
+            initialBoard = [...sudokuPatterns.sample];
+            currentPatternIndex = 0;
+        }
 
-        // コピーして初期盤面として保持
-        initialBoard = [...pattern];
         currentBoard = [...initialBoard];
         selectedIndex = null;
         createBoard();
-
-        // 選ばれたレベルをコンソールに出す
-        console.log('新しい問題:', sel);
     }
 
     // 盤面の描画
@@ -217,13 +190,12 @@
             
             if (initialBoard[i] !== 0) {
                 cell.textContent = initialBoard[i];
-                cell.classList.add('fixed'); // 最初からある数字
+                cell.classList.add('fixed');
             } else if (currentBoard[i] !== 0) {
                 cell.textContent = currentBoard[i];
-                cell.classList.add('input'); // 自分が入力した数字
+                cell.classList.add('input');
             }
 
-            // セルをタップしたときの処理
             cell.addEventListener('click', () => selectCell(i));
             boardEl.appendChild(cell);
         }
@@ -231,9 +203,8 @@
 
     // セルを選択する
     function selectCell(index) {
-        if (initialBoard[index] !== 0) return; // 固定数字は選択不可
+        if (initialBoard[index] !== 0) return;
         
-        // 前の選択を解除
         const cells = document.querySelectorAll('.cell');
         if (selectedIndex !== null && cells[selectedIndex]) cells[selectedIndex].classList.remove('selected');
         
@@ -265,13 +236,60 @@
         createBoard();
     }
 
-    // ボタンイベント
+    // 答え合わせ（チェック）機能
+    function checkAnswer() {
+        // sudokuAnswers が定義されているか確認
+        if (typeof sudokuAnswers === 'undefined') {
+            alert('正解データが見つかりません。sudoku-patterns.jsに正解データ（sudokuAnswers）を追加してください。');
+            return;
+        }
+
+        const answerList = sudokuAnswers[currentLevel];
+        let answer = null;
+
+        if (Array.isArray(answerList)) {
+            if (Array.isArray(answerList[0])) {
+                answer = answerList[currentPatternIndex];
+            } else {
+                answer = answerList;
+            }
+        } else {
+            answer = sudokuAnswers.sample;
+        }
+
+        if (!answer) {
+            alert('この問題の正解データが登録されていません。');
+            return;
+        }
+
+        let isComplete = true;
+        let hasError = false;
+
+        for (let i = 0; i < 81; i++) {
+            if (currentBoard[i] === 0) {
+                isComplete = false; // 未入力のマスがある
+            } else if (currentBoard[i] !== answer[i]) {
+                hasError = true; // 間違った数字が入っている
+            }
+        }
+
+        if (hasError) {
+            alert('❌ 間違いがあります！見直してみましょう。');
+        } else if (!isComplete) {
+            alert('👍 ここまではすべて合っています！その調子です。');
+        } else {
+            alert('🎉 おめでとうございます！全問正解です！');
+        }
+    }
+
+    // ボタンイベントの設定
     document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
     document.getElementById('resetBtn').addEventListener('click', resetBoard);
+    document.getElementById('checkBtn').addEventListener('click', checkAnswer);
 
-    // 初期化 — 最初はセレクト既定値（普通）に従い問題を生成
+    // 初期化
     document.addEventListener('DOMContentLoaded', () => {
-        generateNewPuzzle(); // Call this after the DOM is fully loaded
+        generateNewPuzzle();
     });
 </script>
 </body>
