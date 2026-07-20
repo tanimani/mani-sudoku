@@ -1,39 +1,55 @@
-// 数独自動生成・解析ライブラリ
-const SudokuEngine = {
-    // 空の9x9盤面を作成
-    createEmptyBoard() {
-        return Array(81).fill(0);
-    },
+/**
+ * SudokuEngine - リアルタイム数独生成＆解析ロジック
+ */
+const SudokuEngine = (function () {
 
-    // 指定位置に数字を置けるかチェック
-    isValid(board, index, num) {
-        const row = Math.floor(index / 9);
-        const col = index % 9;
-        const boxRow = Math.floor(row / 3) * 3;
-        const boxCol = Math.floor(col / 3) * 3;
+    // 難易度ごとの伏せ数設定
+    const DIFFICULTY_CONFIG = {
+        beginner: 30,  // はじめて（51マス表示）
+        easy: 40,      // らくしょう（41マス表示）
+        normal: 50,    // まぁまぁ（31マス表示）
+        hard: 54,      // むず（27マス表示）
+        superHard: 58  // ちょーむず（23マス表示）
+    };
 
+    // 1〜9の配列をランダムシャッフル
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    // 数字が設置可能か検証
+    function isValid(board, row, col, num) {
         for (let i = 0; i < 9; i++) {
-            // 行・列のチェック
             if (board[row * 9 + i] === num) return false;
             if (board[i * 9 + col] === num) return false;
-            
-            // 3x3ブロックのチェック
-            const r = boxRow + Math.floor(i / 3);
-            const c = boxCol + (i % 3);
-            if (board[r * 9 + c] === num) return false;
+        }
+        const startRow = Math.floor(row / 3) * 3;
+        const startCol = Math.floor(col / 3) * 3;
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (board[(startRow + r) * 9 + (startCol + c)] === num) return false;
+            }
         }
         return true;
-    },
+    }
 
-    // 解を解く（バックトラッキング）
-    solve(board) {
+    // バックトラッキングによる完成盤面生成
+    function fillBoard(board) {
         for (let i = 0; i < 81; i++) {
             if (board[i] === 0) {
-                const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
-                for (let num of nums) {
-                    if (this.isValid(board, i, num)) {
+                const row = Math.floor(i / 9);
+                const col = i % 9;
+                const numbers = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+                for (const num of numbers) {
+                    if (isValid(board, row, col, num)) {
                         board[i] = num;
-                        if (this.solve(board)) return true;
+                        if (fillBoard(board)) return true;
                         board[i] = 0;
                     }
                 }
@@ -41,49 +57,59 @@ const SudokuEngine = {
             }
         }
         return true;
-    },
+    }
 
-    // 新しい問題と解答を生成
-    generate(difficulty) {
-        // 1. 完成盤面（解答）を生成
-        const answer = this.createEmptyBoard();
-        this.solve(answer);
-
-        // 2. 難易度ごとのヒント数（残す数字の数）
-        const keepCounts = {
-            beginner: 48,  // 伏せ 33
-            easy: 40,      // 伏せ 41
-            normal: 31,    // 伏せ 50（34から31に減らして少し難易度アップ）
-            hard: 27,      // 伏せ 54
-            superHard: 24  // 伏せ 57
-        };
-
-        const keepCount = keepCounts[difficulty] || 31;
-        const puzzle = [...answer];
-
-        // 3. ランダムな順序で穴をあける（完全左右非対称）
-        const indices = Array.from({length: 81}, (_, i) => i).sort(() => Math.random() - 0.5);
-        
-        // normalレベルの場合：特定の数字（1〜2種類）を多めに消して偏りを作る
-        if (difficulty === 'normal') {
-            const targetNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5).slice(0, 2);
-            // 選ばれた数字のマスを優先的に消すインデックスリストの調整
-            indices.sort((a, b) => {
-                const aIsTarget = targetNumbers.includes(puzzle[a]) ? -1 : 1;
-                const bIsTarget = targetNumbers.includes(puzzle[b]) ? -1 : 1;
-                return aIsTarget - bIsTarget + (Math.random() - 0.5);
-            });
+    // 解の個数をカウント（解が唯一か判定用）
+    function countSolutions(board, count = { val: 0 }) {
+        for (let i = 0; i < 81; i++) {
+            if (board[i] === 0) {
+                const row = Math.floor(i / 9);
+                const col = i % 9;
+                for (let num = 1; num <= 9; num++) {
+                    if (isValid(board, row, col, num)) {
+                        board[i] = num;
+                        countSolutions(board, count);
+                        board[i] = 0;
+                        if (count.val >= 2) return count.val; // 2つ以上なら早めに抜ける
+                    }
+                }
+                return count.val;
+            }
         }
+        count.val++;
+        return count.val;
+    }
 
+    // 問題の生成関数
+    function generate(difficultyKey = 'normal') {
+        const answer = Array(81).fill(0);
+        fillBoard(answer); // 完成盤面を作成
+
+        const puzzle = [...answer];
+        const removeCount = DIFFICULTY_CONFIG[difficultyKey] || DIFFICULTY_CONFIG.normal;
+        
+        const indices = shuffle([...Array(81).keys()]);
         let removed = 0;
-        const targetRemove = 81 - keepCount;
 
-        for (let idx of indices) {
-            if (removed >= targetRemove) break;
+        for (const idx of indices) {
+            if (removed >= removeCount) break;
+
+            const temp = puzzle[idx];
             puzzle[idx] = 0;
-            removed++;
+
+            // 解の唯一性チェック
+            const copy = [...puzzle];
+            const solCount = countSolutions(copy, { val: 0 });
+
+            if (solCount !== 1) {
+                puzzle[idx] = temp; // 複数解ができる場合は元に戻す
+            } else {
+                removed++;
+            }
         }
 
         return { puzzle, answer };
     }
-};
+
+    return { generate };
+})();
