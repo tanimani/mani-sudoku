@@ -105,19 +105,9 @@
         <div class="key clear" onclick="pressNumber(0)">消</div>
     </div>
 
+<script src="sudoku-patterns.js"></script>
 <script>
-    // サンプル問題（0は空欄。自分用にここを書き換えれば好きな問題を出せます）
-    const initialBoard = [
-        5, 3, 0, 0, 7, 0, 0, 0, 0,
-        6, 0, 0, 1, 9, 5, 0, 0, 0,
-        0, 9, 8, 0, 0, 0, 0, 6, 0,
-        8, 0, 0, 0, 6, 0, 0, 0, 3,
-        4, 0, 0, 8, 0, 3, 0, 0, 1,
-        7, 0, 0, 0, 2, 0, 0, 0, 6,
-        0, 6, 0, 0, 0, 0, 2, 8, 0,
-        0, 0, 0, 4, 1, 9, 0, 0, 5,
-        0, 0, 0, 0, 8, 0, 0, 7, 9
-    ];
+    const initialBoard = sudokuPatterns.sample;
 
     let currentBoard = [...initialBoard];
     let selectedIndex = null;
