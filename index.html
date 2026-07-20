@@ -7,6 +7,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <style>
+        /* =========================================
+           1. 全体設定・変数定義
+        ========================================= */
         :root {
             --bg-color: #f7f9fa;
             --grid-color: #333;
@@ -27,40 +30,43 @@
         }
         h1 { font-size: 1.5rem; color: #333; margin-bottom: 12px; }
         
-        /* コントロールバー */
+        /* =========================================
+           2. コントロールバー（上部）
+        ========================================= */
         .controls {
             width: 90vw;
             max-width: 400px;
             display: flex;
-            gap: 4px;
+            gap: 8px;
             align-items: center;
             justify-content: space-between;
             margin-bottom: 12px;
-            flex-wrap: nowrap;
         }
-        .controls select, .controls button {
-            padding: 7px 3px;
+        .controls select {
+            flex: 2;
+            padding: 8px;
             border-radius: 8px;
             border: 1px solid #ccc;
             background: #fff;
-            font-size: 0.78rem; 
+            font-size: 0.9rem;
             font-weight: bold;
-            white-space: nowrap;
-            text-align: center;
         }
-        .controls select { flex: 1.1; }
         .controls button {
-            cursor: pointer;
-            color: #fff;
-            background: #007aff;
-            border: none;
             flex: 1;
+            padding: 8px 0;
+            border-radius: 8px;
+            border: none;
+            background: #007aff;
+            color: #fff;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
         }
-        .controls button.save { background: #5856d6; }
-        .controls button.check { background: #34c759; }
-        .controls button.secondary { background: #ff3b30; }
+        .controls button.secondary { background: #8e8e93; }
 
-        /* 9x9 盤面 */
+        /* =========================================
+           3. 盤面 (9x9 グリッド)
+        ========================================= */
         .board {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -82,16 +88,32 @@
             cursor: pointer;
             color: #333;
         }
+        /* 3x3ブロックの境界線 */
         .cell:nth-child(3n) { border-right: 2px solid var(--grid-color); }
         .cell:nth-child(9n) { border-right: none; }
         .cell:nth-child(n+19):nth-child(-n+27),
         .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--grid-color); }
 
-        .cell.fixed { background-color: #f0f3f5; font-weight: 400; } /* 初期数字：細字 */
-        .cell.input { font-weight: 800; } /* 入力数字：太字 */
+        /* セルの状態 */
+        .cell.fixed { background-color: #f0f3f5; font-weight: 400; }
+        .cell.input { font-weight: 800; }
         .cell.selected { background-color: var(--selected-bg); }
 
-        /* メモ表示用 (3x3 グリッド) */
+        /* ヒント時のハイライトアニメーション */
+        .cell.hint-highlight {
+            background-color: #fff9c4 !important;
+            border: 2px solid #ff9500 !important;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* =========================================
+           4. メモ表示 (3x3 グリッド)
+        ========================================= */
         .memo-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -112,7 +134,9 @@
             color: #7f8c8d;
         }
 
-        /* 🎨 1〜9 の数字カラー定義 */
+        /* =========================================
+           5. 数字カラー定義
+        ========================================= */
         [data-num="1"] { color: #e74c3c !important; }
         [data-num="2"] { color: #e67e22 !important; }
         [data-num="3"] { color: #d4ac0d !important; }
@@ -123,25 +147,28 @@
         [data-num="8"] { color: #e84393 !important; }
         [data-num="9"] { color: #34495e !important; }
 
-        /* キーパッド */
+        /* =========================================
+           6. キーパッド（下部）
+        ========================================= */
         .keypad {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
-            gap: 10px;
+            gap: 8px;
             width: 90vw;
             max-width: 400px;
-            margin-top: 25px;
+            margin-top: 15px;
         }
         .key {
             background-color: #fff;
             border: 1px solid #ccc;
             border-radius: 8px;
-            padding: 14px 0;
-            font-size: 1.3rem;
+            padding: 12px 0;
+            font-size: 1.2rem;
             font-weight: bold;
             text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
             cursor: pointer;
+            user-select: none;
             transition: all 0.1s ease;
         }
 
@@ -156,77 +183,34 @@
         .key[data-num="8"]:active { background-color: #fdebad; }
         .key[data-num="9"]:active { background-color: #eaeded; }
 
-        /* メモボタン */
-        .key.memo-key {
-            font-size: 0.95rem;
-            color: #555;
-            background-color: #f0f0f5;
+        /* 操作用ボタン */
+        .key.action-key {
+            font-size: 0.8rem;
+            padding: 10px 0;
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        .key.memo-key.active {
+        .key.check { background-color: #e8f5e9; color: #2e7d32; border-color: #a5d6a7; }
+        .key.hint  { background-color: #fff3c4; color: #d97706; border-color: #fcd34d; }
+        .key.memo  { background-color: #f0f0f5; color: #555; }
+        .key.clear { background-color: #fff; color: #ff3b30; }
+        .key.save  { background-color: #eef2ff; color: #4f46e5; border-color: #c7d2fe; }
+        
+        .key.clear:active { background-color: #ffe5e5; }
+        .key.check:active { background-color: #c8e6c9; }
+        .key.memo.active {
             background-color: #ff9500 !important;
             color: #fff !important;
             border-color: #e08200;
         }
-
-        /* 消去ボタン */
-        .key.clear { color: #ff3b30 !important; }
-        .key.clear:active { background-color: #ffe5e5; }
-        /* キーパッド */
-        .keypad {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 10px;
-            width: 90vw;
-            max-width: 400px;
-            margin-top: 25px;
-        }
-        .key {
-            background-color: #fff;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            padding: 14px 0;
-            font-size: 1.3rem;
-            font-weight: bold;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-            cursor: pointer;
-            transition: all 0.1s ease;
-        }
-
-        /* 最下段の「メモ」「消」ボタン（2列に並べる指定） */
-        .key.bottom-key {
-            font-size: 1rem;
-            padding: 12px 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .key.memo-key {
-            grid-column: span 2; /* 左側 2列分を使用 */
-            color: #555;
-            background-color: #f0f0f5;
-        }
-        .key.memo-key.active {
-            background-color: #ff9500 !important;
-            color: #fff !important;
-            border-color: #e08200;
-        }
-
-        .key.clear {
-            grid-column: span 3; /* 右側 3列分を使用 */
-            color: #ff3b30 !important;
-            background-color: #fff;
-        }
-        .key.clear:active { background-color: #ffe5e5; }
     </style>
 </head>
 <body>
 
     <h1>Sudoku mani</h1>
 
+    <!-- 上部コントロールパネル -->
     <div class="controls">
         <select id="levelSelect" title="レベルを選択">
             <option value="beginner">はじめて</option>
@@ -235,16 +219,16 @@
             <option value="hard">むず</option>
             <option value="superHard">ちょーむず</option>
         </select>
-        <button id="saveBtn" class="save">一時保存</button>
         <button id="newPuzzleBtn">新規</button>
-        <button id="checkBtn" class="check">チェック</button>
         <button id="resetBtn" class="secondary">リセット</button>
     </div>
     
+    <!-- 盤面 -->
     <div class="board" id="board"></div>
 
-    <!-- キーパッド -->
+    <!-- 下部キーパッド -->
     <div class="keypad">
+        <!-- 数字キー (1〜9) と 判定ボタン -->
         <div class="key" data-num="1" onclick="pressNumber(1)">1</div>
         <div class="key" data-num="2" onclick="pressNumber(2)">2</div>
         <div class="key" data-num="3" onclick="pressNumber(3)">3</div>
@@ -254,37 +238,51 @@
         <div class="key" data-num="7" onclick="pressNumber(7)">7</div>
         <div class="key" data-num="8" onclick="pressNumber(8)">8</div>
         <div class="key" data-num="9" onclick="pressNumber(9)">9</div>
-        <div></div> <!-- 10個目の空枠（見た目を整えるためのスペース） -->
+        <button id="checkBtn" class="key action-key check" onclick="checkPuzzle()">判定</button>
         
-        <!-- 最下段：メモ（2列分）と 消（3列分） -->
-        <div id="memoBtn" class="key bottom-key memo-key" onclick="toggleMemoMode()">メモ</div>
-        <div class="key bottom-key clear" onclick="pressNumber(0)">消</div>
+        <!-- 操作ボタン -->
+        <button id="hintBtn" class="key action-key hint">ヒント</button>
+        <button id="memoBtn" class="key action-key memo" onclick="toggleMemoMode()">メモ</button>
+        <button class="key action-key clear" onclick="pressNumber(0)">消</button>
+        <button id="saveBtn" class="key action-key save">一時保存</button>
     </div>
 
 <script src="sudoku-patterns.js"></script>
 <script>
+    /* =========================================
+       1. グローバル変数
+    ========================================= */
+    const STORAGE_KEY = 'mani_sudoku_saved_game';
+    const boardEl = document.getElementById('board');
+    
     let initialBoard = [];
     let currentBoard = [];
     let currentAnswer = [];
     let memoBoard = Array.from({ length: 81 }, () => new Set());
     let selectedIndex = null;
     let isMemoMode = false;
+    let currentHintIndex = null;
 
-    const boardEl = document.getElementById('board');
+    /* =========================================
+       2. 初期化とイベントリスナー
+    ========================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
+        document.getElementById('resetBtn').addEventListener('click', resetBoard);
+        document.getElementById('hintBtn').addEventListener('click', giveHint);
+        document.getElementById('saveBtn').addEventListener('click', saveGame);
 
-    // メモモード切り替え
-    function toggleMemoMode() {
-        isMemoMode = !isMemoMode;
-        const memoBtn = document.getElementById('memoBtn');
-        if (isMemoMode) {
-            memoBtn.classList.add('active');
-        } else {
-            memoBtn.classList.remove('active');
+        // 起動時に保存データがあればロード、無ければ新規作成
+        if (!loadGame()) {
+            generateNewPuzzle();
         }
-    }
+    });
 
-    // 新しい問題を自動生成
+    /* =========================================
+       3. 盤面の生成と描画
+    ========================================= */
     function generateNewPuzzle() {
+        clearSaveData();
         const level = document.getElementById('levelSelect').value;
         const { puzzle, answer } = SudokuEngine.generate(level);
 
@@ -293,11 +291,11 @@
         currentAnswer = [...answer];
         memoBoard = Array.from({ length: 81 }, () => new Set());
         selectedIndex = null;
+        currentHintIndex = null;
         
         createBoard();
     }
 
-    // 盤面の描画
     function createBoard() {
         boardEl.innerHTML = '';
         for (let i = 0; i < 81; i++) {
@@ -309,12 +307,7 @@
             if (num !== 0) {
                 cell.textContent = num;
                 cell.setAttribute('data-num', String(num));
-
-                if (initialBoard[i] !== 0) {
-                    cell.classList.add('fixed');
-                } else {
-                    cell.classList.add('input');
-                }
+                cell.classList.add(initialBoard[i] !== 0 ? 'fixed' : 'input');
             } else {
                 renderCellMemo(cell, i);
             }
@@ -324,7 +317,6 @@
         }
     }
 
-    // セル内メモの描画
     function renderCellMemo(cellEl, index) {
         const existingMemo = cellEl.querySelector('.memo-grid');
         if (existingMemo) existingMemo.remove();
@@ -338,35 +330,49 @@
         for (let n = 1; n <= 9; n++) {
             const memoItem = document.createElement('div');
             memoItem.classList.add('memo-item');
-            if (memos.has(n)) {
-                memoItem.textContent = n;
-            }
+            if (memos.has(n)) memoItem.textContent = n;
             memoGrid.appendChild(memoItem);
         }
         cellEl.appendChild(memoGrid);
     }
 
-    // セル選択
-    function selectCell(index) {
-        if (initialBoard[index] !== 0) return;
-        
-        const cells = document.querySelectorAll('.cell');
-        if (selectedIndex !== null && cells[selectedIndex]) cells[selectedIndex].classList.remove('selected');
-        
-        selectedIndex = index;
-        const cellsNow = document.querySelectorAll('.cell');
-        if (cellsNow[selectedIndex]) cellsNow[selectedIndex].classList.add('selected');
+    function resetBoard() {
+        currentBoard = [...initialBoard];
+        memoBoard = Array.from({ length: 81 }, () => new Set());
+        selectedIndex = null;
+        currentHintIndex = null;
+        createBoard();
     }
 
-    // 数字入力 & メモ処理
+    /* =========================================
+       4. ユーザー操作（選択・入力・判定）
+    ========================================= */
+    function selectCell(index) {
+        if (initialBoard[index] !== 0) return; // 固定マスは選択不可
+        
+        const cells = document.querySelectorAll('.cell');
+        if (selectedIndex !== null && cells[selectedIndex]) {
+            cells[selectedIndex].classList.remove('selected');
+        }
+        
+        selectedIndex = index;
+        if (cells[selectedIndex]) {
+            cells[selectedIndex].classList.add('selected');
+        }
+    }
+
+    function toggleMemoMode() {
+        isMemoMode = !isMemoMode;
+        document.getElementById('memoBtn').classList.toggle('active', isMemoMode);
+    }
+
     function pressNumber(num) {
-        if (selectedIndex === null) return;
-        if (initialBoard[selectedIndex] !== 0) return;
+        if (selectedIndex === null || initialBoard[selectedIndex] !== 0) return;
         
         const cells = document.querySelectorAll('.cell');
         const targetCell = cells[selectedIndex];
 
-        // 消去
+        // 消去操作
         if (num === 0) {
             currentBoard[selectedIndex] = 0;
             memoBoard[selectedIndex].clear();
@@ -374,10 +380,16 @@
             targetCell.classList.remove('input');
             targetCell.removeAttribute('data-num');
             renderCellMemo(targetCell, selectedIndex);
+            
+            // ヒントのハイライトを解除
+            if (currentHintIndex === selectedIndex) {
+                targetCell.classList.remove('hint-highlight');
+                currentHintIndex = null;
+            }
             return;
         }
 
-        // メモモード
+        // メモ入力
         if (isMemoMode) {
             if (currentBoard[selectedIndex] !== 0) {
                 currentBoard[selectedIndex] = 0;
@@ -385,7 +397,6 @@
                 targetCell.classList.remove('input');
                 targetCell.removeAttribute('data-num');
             }
-
             if (memoBoard[selectedIndex].has(num)) {
                 memoBoard[selectedIndex].delete(num);
             } else {
@@ -393,7 +404,7 @@
             }
             renderCellMemo(targetCell, selectedIndex);
         } 
-        // 通常入力モード
+        // 通常入力
         else {
             memoBoard[selectedIndex].clear();
             currentBoard[selectedIndex] = num;
@@ -403,61 +414,94 @@
             
             const existingMemo = targetCell.querySelector('.memo-grid');
             if (existingMemo) existingMemo.remove();
+
+            // ヒントのハイライトを解除
+            if (currentHintIndex === selectedIndex) {
+                targetCell.classList.remove('hint-highlight');
+                currentHintIndex = null;
+            }
         }
     }
 
-    // リセット
-    function resetBoard() {
-        currentBoard = [...initialBoard];
-        memoBoard = Array.from({ length: 81 }, () => new Set());
-        selectedIndex = null;
-        createBoard();
-    }
-
-    // 答え合わせ
-    function checkAnswer() {
-        if (!currentAnswer || currentAnswer.length !== 81) {
-            alert('正解データが見つかりません。');
-            return;
-        }
-
+    /* 判定ボタン用のチェック処理 */
+    function checkPuzzle() {
         let isComplete = true;
         let hasError = false;
+        let emptyCount = 0;
+        let errorCount = 0;
 
         for (let i = 0; i < 81; i++) {
             if (currentBoard[i] === 0) {
                 isComplete = false;
+                emptyCount++;
             } else if (currentBoard[i] !== currentAnswer[i]) {
+                isComplete = false;
                 hasError = true;
+                errorCount++;
             }
         }
 
-        if (hasError) {
-            alert('❌ 間違いがあります！見直してみましょう。');
-        } else if (!isComplete) {
-            alert('👍 ここまではすべて合っています！その調子です。');
-        } else {
+        if (isComplete) {
             alert('🎉 おめでとうございます！全問正解です！');
+            clearSaveData(); // クリアしたらセーブデータを消す
+        } else if (hasError) {
+            alert(`⚠️ 間違っている数字が ${errorCount} 箇所あります。`);
+        } else {
+            alert(`👍 ここまではすべて正しいです！（残り空きマス: ${emptyCount}）`);
         }
     }
-    const STORAGE_KEY = 'mani_sudoku_saved_game';
 
-    // --- ローカルストレージ保存処理 ---
+    /* =========================================
+       5. ヒント機能
+    ========================================= */
+    function giveHint() {
+        if (currentHintIndex !== null && currentBoard[currentHintIndex] !== currentAnswer[currentHintIndex]) {
+            const correctNum = currentAnswer[currentHintIndex];
+            
+            const tempMemoMode = isMemoMode;
+            isMemoMode = false;
+            
+            const prevSelected = selectedIndex;
+            selectedIndex = currentHintIndex;
+            pressNumber(correctNum);
+            
+            selectedIndex = prevSelected;
+            isMemoMode = tempMemoMode;
+            
+            currentHintIndex = null;
+            return;
+        }
+
+        let targetIndex = selectedIndex;
+        if (targetIndex === null || initialBoard[targetIndex] !== 0 || currentBoard[targetIndex] === currentAnswer[targetIndex]) {
+            const candidates = [];
+            for (let i = 0; i < 81; i++) {
+                if (initialBoard[i] === 0 && currentBoard[i] !== currentAnswer[i]) {
+                    candidates.push(i);
+                }
+            }
+            if (candidates.length === 0) return;
+            targetIndex = candidates[Math.floor(Math.random() * candidates.length)];
+        }
+
+        currentHintIndex = targetIndex;
+        document.querySelectorAll('.cell').forEach(cell => cell.classList.remove('hint-highlight'));
+        const cells = document.querySelectorAll('.cell');
+        cells[targetIndex].classList.add('hint-highlight');
+    }
+
+    /* =========================================
+       6. セーブ・ロード・ローカルストレージ
+    ========================================= */
     function saveGame() {
         if (initialBoard.length === 0) return;
-
-        // Set型のメモデータを配列（Array）に変換して保存可能な形式にする
         const serializableMemo = memoBoard.map(set => Array.from(set));
-
         const gameState = {
-            initialBoard: initialBoard,
-            currentBoard: currentBoard,
-            currentAnswer: currentAnswer,
+            initialBoard, currentBoard, currentAnswer,
             memoBoard: serializableMemo,
             level: document.getElementById('levelSelect').value,
             savedAt: new Date().toISOString()
         };
-
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
             alert('💾 盤面を一時保存しました！');
@@ -466,68 +510,30 @@
         }
     }
 
-    // --- ローカルストレージ読み込み処理 ---
     function loadGame() {
         const savedData = localStorage.getItem(STORAGE_KEY);
         if (!savedData) return false;
-
         try {
             const gameState = JSON.parse(savedData);
-            
             initialBoard = gameState.initialBoard;
             currentBoard = gameState.currentBoard;
             currentAnswer = gameState.currentAnswer;
-            
-            // 配列から Set 型へ再変換
             memoBoard = gameState.memoBoard.map(arr => new Set(arr));
+            if (gameState.level) document.getElementById('levelSelect').value = gameState.level;
             
-            if (gameState.level) {
-                document.getElementById('levelSelect').value = gameState.level;
-            }
-
             selectedIndex = null;
+            currentHintIndex = null;
             createBoard();
             return true;
         } catch (e) {
-            console.error('Failed to load saved game:', e);
+            console.error('Failed to load game:', e);
             return false;
         }
     }
 
-    // --- 保存データの消去 ---
     function clearSaveData() {
         localStorage.removeItem(STORAGE_KEY);
     }
-
-    // 新しい問題生成時は保存データをクリア
-    function generateNewPuzzle() {
-        clearSaveData(); // 新規ゲーム作成時は前回の途中保存をリセット
-
-        const level = document.getElementById('levelSelect').value;
-        const { puzzle, answer } = SudokuEngine.generate(level);
-
-        initialBoard = [...puzzle];
-        currentBoard = [...puzzle];
-        currentAnswer = [...answer];
-        memoBoard = Array.from({ length: 81 }, () => new Set());
-        selectedIndex = null;
-        
-        createBoard();
-    }
-
-    // イベントリスナーの登録
-    document.getElementById('saveBtn').addEventListener('click', saveGame);
-    document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
-    document.getElementById('resetBtn').addEventListener('click', resetBoard);
-    document.getElementById('checkBtn').addEventListener('click', checkAnswer);
-
-    // 初期化（起動時に保存データがあればロード、無ければ新規作成）
-    document.addEventListener('DOMContentLoaded', () => {
-        const loaded = loadGame();
-        if (!loaded) {
-            generateNewPuzzle();
-        }
-    });
 </script>
 </body>
 </html>
