@@ -26,8 +26,43 @@
             user-select: none;
             -webkit-user-select: none;
         }
-        h1 { font-size: 1.5rem; color: #333; margin-bottom: 15px; }
+        h1 { font-size: 1.5rem; color: #333; margin-bottom: 12px; }
         
+        /* コントロール（iPhone15向けに1列収まりを最適化） */
+        .controls {
+            width: 90vw;
+            max-width: 400px;
+            display: flex;
+            gap: 4px; /* ボタン間の余白を小さく調整 */
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            flex-wrap: nowrap; /* 強制的に1列にする */
+        }
+        .controls select, .controls button {
+            padding: 8px 4px; /* 横余白をスリムに */
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            font-size: 0.82rem; /* 1列に収まるフォントサイズ */
+            font-weight: bold;
+            white-space: nowrap; /* テキストの改行を防止 */
+            text-align: center;
+        }
+        .controls select {
+            flex: 1.1; /* プルダウンを少しだけ広めに */
+            padding-right: 0;
+        }
+        .controls button {
+            cursor: pointer;
+            color: #fff;
+            background: #007aff;
+            border: none;
+            flex: 1; /* 各ボタンの幅を均等に */
+        }
+        .controls button.check { background: #34c759; }
+        .controls button.secondary { background: #ff3b30; }
+
         /* 9x9 盤面 */
         .board {
             display: grid;
@@ -45,7 +80,7 @@
             align-items: center;
             justify-content: center;
             font-size: 1.3rem;
-            font-weight: normal;
+            font-weight: normal; /* 初期数字は細字 */
             cursor: pointer;
             color: #333;
         }
@@ -54,20 +89,20 @@
         .cell:nth-child(n+19):nth-child(-n+27),
         .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--grid-color); }
 
-        .cell.fixed { background-color: #f0f3f5; font-weight: 400; } 
-        .cell.input { font-weight: 800; } 
+        .cell.fixed { background-color: #f0f3f5; font-weight: 400; }
+        .cell.input { font-weight: 800; } /* 入力数字は太字 */
         .cell.selected { background-color: var(--selected-bg); }
 
-        /* --- 🎨 1〜9 の数字カラー定義 --- */
-        [data-num="1"] { color: #e74c3c !important; } /* 赤 */
-        [data-num="2"] { color: #e67e22 !important; } /* オレンジ */
-        [data-num="3"] { color: #d4ac0d !important; } /* 黄（見やすい濃いめ） */
-        [data-num="4"] { color: #2ecc71 !important; } /* 緑 */
-        [data-num="5"] { color: #1abc9c !important; } /* エメラルド */
-        [data-num="6"] { color: #3498db !important; } /* 青 */
-        [data-num="7"] { color: #9b59b6 !important; } /* 紫 */
-        [data-num="8"] { color: #e84393 !important; } /* ピンク */
-        [data-num="9"] { color: #34495e !important; } /* ダークブルー */
+        /* 🎨 1〜9 の数字カラー定義 */
+        [data-num="1"] { color: #e74c3c !important; }
+        [data-num="2"] { color: #e67e22 !important; }
+        [data-num="3"] { color: #d4ac0d !important; }
+        [data-num="4"] { color: #2ecc71 !important; }
+        [data-num="5"] { color: #1abc9c !important; }
+        [data-num="6"] { color: #3498db !important; }
+        [data-num="7"] { color: #9b59b6 !important; }
+        [data-num="8"] { color: #e84393 !important; }
+        [data-num="9"] { color: #34495e !important; }
 
         /* キーパッド */
         .keypad {
@@ -91,7 +126,6 @@
             transition: background-color 0.1s ease;
         }
 
-        /* キーパッド押下時の背景バックライト効果 */
         .key[data-num="1"]:active { background-color: #fadbd8; }
         .key[data-num="2"]:active { background-color: #fdebd0; }
         .key[data-num="3"]:active { background-color: #fef9e7; }
@@ -104,32 +138,6 @@
 
         .key.clear { color: #ff3b30 !important; }
         .key.clear:active { background-color: #ffe5e5; }
-
-        /* コントロール */
-        .controls {
-            width: 90vw;
-            max-width: 400px;
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-        }
-        .controls select, .controls button {
-            padding: 8px 10px;
-            border-radius: 8px;
-            border: 1px solid #ccc;
-            background: #fff;
-            font-size: 0.95rem;
-        }
-        .controls button {
-            cursor: pointer;
-            color: #fff;
-            background: #007aff;
-            border: none;
-        }
-        .controls button.check { background: #34c759; }
-        .controls button.secondary { background: #ff3b30; }
     </style>
 </head>
 <body>
@@ -144,7 +152,7 @@
             <option value="hard">むず</option>
             <option value="superHard">ちょーむず</option>
         </select>
-        <button id="newPuzzleBtn">新しい問題</button>
+        <button id="newPuzzleBtn">新規</button>
         <button id="checkBtn" class="check">チェック</button>
         <button id="resetBtn" class="secondary">リセット</button>
     </div>
@@ -173,7 +181,6 @@
     
     const boardEl = document.getElementById('board');
 
-    // 新しい問題を自動生成
     function generateNewPuzzle() {
         const level = document.getElementById('levelSelect').value;
         const { puzzle, answer } = SudokuEngine.generate(level);
@@ -186,7 +193,6 @@
         createBoard();
     }
 
-    // 盤面の描画
     function createBoard() {
         boardEl.innerHTML = '';
         for (let i = 0; i < 81; i++) {
@@ -197,7 +203,7 @@
             
             if (num !== 0) {
                 cell.textContent = num;
-                cell.setAttribute('data-num', String(num)); // ★ 属性を文字列で確実に付与
+                cell.setAttribute('data-num', String(num));
 
                 if (initialBoard[i] !== 0) {
                     cell.classList.add('fixed');
@@ -211,7 +217,6 @@
         }
     }
 
-    // セル選択
     function selectCell(index) {
         if (initialBoard[index] !== 0) return;
         
@@ -223,7 +228,6 @@
         if (cellsNow[selectedIndex]) cellsNow[selectedIndex].classList.add('selected');
     }
 
-    // 数字入力（ここが色の反映に影響します）
     function pressNumber(num) {
         if (selectedIndex === null) return;
         
@@ -234,23 +238,21 @@
             currentBoard[selectedIndex] = 0;
             targetCell.textContent = '';
             targetCell.classList.remove('input');
-            targetCell.removeAttribute('data-num'); // ★ 消去時に属性削除
+            targetCell.removeAttribute('data-num');
         } else {
             currentBoard[selectedIndex] = num;
             targetCell.textContent = num;
             targetCell.classList.add('input');
-            targetCell.setAttribute('data-num', String(num)); // ★ 入力時に属性を即座に付与
+            targetCell.setAttribute('data-num', String(num));
         }
     }
 
-    // リセット
     function resetBoard() {
         currentBoard = [...initialBoard];
         selectedIndex = null;
         createBoard();
     }
 
-    // 答え合わせ
     function checkAnswer() {
         if (!currentAnswer || currentAnswer.length !== 81) {
             alert('正解データが見つかりません。');
@@ -277,12 +279,10 @@
         }
     }
 
-    // イベント設定
     document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
     document.getElementById('resetBtn').addEventListener('click', resetBoard);
     document.getElementById('checkBtn').addEventListener('click', checkAnswer);
 
-    // 初期化
     document.addEventListener('DOMContentLoaded', () => {
         generateNewPuzzle();
     });
