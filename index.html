@@ -15,9 +15,7 @@
             --input-color: #007aff;
             --selected-bg: #e3f2fd;
         }
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-color);
@@ -31,7 +29,6 @@
         }
         h1 { font-size: 1.5rem; color: #333; margin-bottom: 15px; }
         
-        /* 数独の9x9盤面 */
         .board {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -51,18 +48,15 @@
             font-weight: bold;
             cursor: pointer;
         }
-        /* 3x3のブロック区切りを太線に */
         .cell:nth-child(3n) { border-right: 2px solid var(--grid-color); }
         .cell:nth-child(9n) { border-right: none; }
         .cell:nth-child(n+19):nth-child(-n+27),
         .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--grid-color); }
 
-        /* セルの状態スタイル */
         .cell.fixed { color: var(--fixed-color); background-color: #f0f0f0; }
         .cell.input { color: var(--input-color); }
         .cell.selected { background-color: var(--selected-bg); }
 
-        /* キーパッド */
         .keypad {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -85,7 +79,6 @@
         .key:active { background-color: #e0e0e0; }
         .key.clear { color: #ff3b30; }
 
-        /* コントロール */
         .controls {
             width: 90vw;
             max-width: 400px;
@@ -108,12 +101,8 @@
             background: var(--input-color);
             border: none;
         }
-        .controls button.check {
-            background: #34c759; /* グリーン */
-        }
-        .controls button.secondary {
-            background: #ff3b30;
-        }
+        .controls button.check { background: #34c759; }
+        .controls button.secondary { background: #ff3b30; }
     </style>
 </head>
 <body>
@@ -151,33 +140,23 @@
 <script>
     let initialBoard = [];
     let currentBoard = [];
+    let currentAnswer = []; // 現在の問題の正解データ
     let selectedIndex = null;
-    let currentPatternIndex = 0; // 現在選択中のパターンのインデックス
-    let currentLevel = 'normal';
     
     const boardEl = document.getElementById('board');
 
-    // レベルに従って initialBoard と正解インデックスを設定する
+    // 新しい問題を自動生成
     function generateNewPuzzle() {
-        currentLevel = document.getElementById('levelSelect').value;
-        const list = sudokuPatterns[currentLevel];
+        const level = document.getElementById('levelSelect').value;
+        
+        // エンジンを使って問題と解答をその場で生成
+        const { puzzle, answer } = SudokuEngine.generate(level);
 
-        if (Array.isArray(list) && list.length > 0) {
-            // 単一配列ではなく問題のリストの場合
-            if (Array.isArray(list[0])) {
-                currentPatternIndex = Math.floor(Math.random() * list.length);
-                initialBoard = [...list[currentPatternIndex]];
-            } else {
-                currentPatternIndex = 0;
-                initialBoard = [...list];
-            }
-        } else {
-            initialBoard = [...sudokuPatterns.sample];
-            currentPatternIndex = 0;
-        }
-
-        currentBoard = [...initialBoard];
+        initialBoard = [...puzzle];
+        currentBoard = [...puzzle];
+        currentAnswer = [...answer];
         selectedIndex = null;
+        
         createBoard();
     }
 
@@ -201,7 +180,7 @@
         }
     }
 
-    // セルを選択する
+    // セル選択
     function selectCell(index) {
         if (initialBoard[index] !== 0) return;
         
@@ -213,7 +192,7 @@
         if (cellsNow[selectedIndex]) cellsNow[selectedIndex].classList.add('selected');
     }
 
-    // 数字ボタンを押したとき
+    // 数字入力
     function pressNumber(num) {
         if (selectedIndex === null) return;
         
@@ -229,36 +208,17 @@
         }
     }
 
-    // リセット（現在の問題の初期状態に戻す）
+    // リセット
     function resetBoard() {
         currentBoard = [...initialBoard];
         selectedIndex = null;
         createBoard();
     }
 
-    // 答え合わせ（チェック）機能
+    // 答え合わせ
     function checkAnswer() {
-        // sudokuAnswers が定義されているか確認
-        if (typeof sudokuAnswers === 'undefined') {
-            alert('正解データが見つかりません。sudoku-patterns.jsに正解データ（sudokuAnswers）を追加してください。');
-            return;
-        }
-
-        const answerList = sudokuAnswers[currentLevel];
-        let answer = null;
-
-        if (Array.isArray(answerList)) {
-            if (Array.isArray(answerList[0])) {
-                answer = answerList[currentPatternIndex];
-            } else {
-                answer = answerList;
-            }
-        } else {
-            answer = sudokuAnswers.sample;
-        }
-
-        if (!answer) {
-            alert('この問題の正解データが登録されていません。');
+        if (!currentAnswer || currentAnswer.length !== 81) {
+            alert('正解データが見つかりません。');
             return;
         }
 
@@ -267,9 +227,9 @@
 
         for (let i = 0; i < 81; i++) {
             if (currentBoard[i] === 0) {
-                isComplete = false; // 未入力のマスがある
-            } else if (currentBoard[i] !== answer[i]) {
-                hasError = true; // 間違った数字が入っている
+                isComplete = false;
+            } else if (currentBoard[i] !== currentAnswer[i]) {
+                hasError = true;
             }
         }
 
@@ -282,7 +242,7 @@
         }
     }
 
-    // ボタンイベントの設定
+    // イベント設定
     document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
     document.getElementById('resetBtn').addEventListener('click', resetBoard);
     document.getElementById('checkBtn').addEventListener('click', checkAnswer);
