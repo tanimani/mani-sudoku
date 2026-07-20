@@ -12,7 +12,6 @@
             --grid-color: #333;
             --cell-bg: #fff;
             --fixed-color: #111;
-            --input-color: #007aff;
             --selected-bg: #e3f2fd;
         }
         * { box-sizing: border-box; }
@@ -29,6 +28,7 @@
         }
         h1 { font-size: 1.5rem; color: #333; margin-bottom: 15px; }
         
+        /* 9x9 盤面 */
         .board {
             display: grid;
             grid-template-columns: repeat(9, 1fr);
@@ -45,18 +45,31 @@
             align-items: center;
             justify-content: center;
             font-size: 1.3rem;
-            font-weight: bold;
+            font-weight: normal;
             cursor: pointer;
+            color: #333;
         }
         .cell:nth-child(3n) { border-right: 2px solid var(--grid-color); }
         .cell:nth-child(9n) { border-right: none; }
         .cell:nth-child(n+19):nth-child(-n+27),
         .cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--grid-color); }
 
-        .cell.fixed { color: var(--fixed-color); background-color: #f0f0f0; }
-        .cell.input { color: var(--input-color); }
+        .cell.fixed { background-color: #f0f3f5; font-weight: 400; } 
+        .cell.input { font-weight: 800; } 
         .cell.selected { background-color: var(--selected-bg); }
 
+        /* --- 🎨 1〜9 の数字カラー定義 --- */
+        [data-num="1"] { color: #e74c3c !important; } /* 赤 */
+        [data-num="2"] { color: #e67e22 !important; } /* オレンジ */
+        [data-num="3"] { color: #d4ac0d !important; } /* 黄（見やすい濃いめ） */
+        [data-num="4"] { color: #2ecc71 !important; } /* 緑 */
+        [data-num="5"] { color: #1abc9c !important; } /* エメラルド */
+        [data-num="6"] { color: #3498db !important; } /* 青 */
+        [data-num="7"] { color: #9b59b6 !important; } /* 紫 */
+        [data-num="8"] { color: #e84393 !important; } /* ピンク */
+        [data-num="9"] { color: #34495e !important; } /* ダークブルー */
+
+        /* キーパッド */
         .keypad {
             display: grid;
             grid-template-columns: repeat(5, 1fr);
@@ -70,15 +83,29 @@
             border: 1px solid #ccc;
             border-radius: 8px;
             padding: 15px 0;
-            font-size: 1.2rem;
+            font-size: 1.3rem;
             font-weight: bold;
             text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            color: var(--input-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: background-color 0.1s ease;
         }
-        .key:active { background-color: #e0e0e0; }
-        .key.clear { color: #ff3b30; }
 
+        /* キーパッド押下時の背景バックライト効果 */
+        .key[data-num="1"]:active { background-color: #fadbd8; }
+        .key[data-num="2"]:active { background-color: #fdebd0; }
+        .key[data-num="3"]:active { background-color: #fef9e7; }
+        .key[data-num="4"]:active { background-color: #d5f5e3; }
+        .key[data-num="5"]:active { background-color: #d1f2eb; }
+        .key[data-num="6"]:active { background-color: #d6eaf8; }
+        .key[data-num="7"]:active { background-color: #ebdef0; }
+        .key[data-num="8"]:active { background-color: #fdebad; }
+        .key[data-num="9"]:active { background-color: #eaeded; }
+
+        .key.clear { color: #ff3b30 !important; }
+        .key.clear:active { background-color: #ffe5e5; }
+
+        /* コントロール */
         .controls {
             width: 90vw;
             max-width: 400px;
@@ -98,7 +125,7 @@
         .controls button {
             cursor: pointer;
             color: #fff;
-            background: var(--input-color);
+            background: #007aff;
             border: none;
         }
         .controls button.check { background: #34c759; }
@@ -123,16 +150,17 @@
     </div>
     
     <div class="board" id="board"></div>
+
     <div class="keypad">
-        <div class="key" onclick="pressNumber(1)">1</div>
-        <div class="key" onclick="pressNumber(2)">2</div>
-        <div class="key" onclick="pressNumber(3)">3</div>
-        <div class="key" onclick="pressNumber(4)">4</div>
-        <div class="key" onclick="pressNumber(5)">5</div>
-        <div class="key" onclick="pressNumber(6)">6</div>
-        <div class="key" onclick="pressNumber(7)">7</div>
-        <div class="key" onclick="pressNumber(8)">8</div>
-        <div class="key" onclick="pressNumber(9)">9</div>
+        <div class="key" data-num="1" onclick="pressNumber(1)">1</div>
+        <div class="key" data-num="2" onclick="pressNumber(2)">2</div>
+        <div class="key" data-num="3" onclick="pressNumber(3)">3</div>
+        <div class="key" data-num="4" onclick="pressNumber(4)">4</div>
+        <div class="key" data-num="5" onclick="pressNumber(5)">5</div>
+        <div class="key" data-num="6" onclick="pressNumber(6)">6</div>
+        <div class="key" data-num="7" onclick="pressNumber(7)">7</div>
+        <div class="key" data-num="8" onclick="pressNumber(8)">8</div>
+        <div class="key" data-num="9" onclick="pressNumber(9)">9</div>
         <div class="key clear" onclick="pressNumber(0)">消</div>
     </div>
 
@@ -140,7 +168,7 @@
 <script>
     let initialBoard = [];
     let currentBoard = [];
-    let currentAnswer = []; // 現在の問題の正解データ
+    let currentAnswer = [];
     let selectedIndex = null;
     
     const boardEl = document.getElementById('board');
@@ -148,8 +176,6 @@
     // 新しい問題を自動生成
     function generateNewPuzzle() {
         const level = document.getElementById('levelSelect').value;
-        
-        // エンジンを使って問題と解答をその場で生成
         const { puzzle, answer } = SudokuEngine.generate(level);
 
         initialBoard = [...puzzle];
@@ -167,12 +193,17 @@
             const cell = document.createElement('div');
             cell.classList.add('cell');
             
-            if (initialBoard[i] !== 0) {
-                cell.textContent = initialBoard[i];
-                cell.classList.add('fixed');
-            } else if (currentBoard[i] !== 0) {
-                cell.textContent = currentBoard[i];
-                cell.classList.add('input');
+            const num = initialBoard[i] !== 0 ? initialBoard[i] : currentBoard[i];
+            
+            if (num !== 0) {
+                cell.textContent = num;
+                cell.setAttribute('data-num', String(num)); // ★ 属性を文字列で確実に付与
+
+                if (initialBoard[i] !== 0) {
+                    cell.classList.add('fixed');
+                } else {
+                    cell.classList.add('input');
+                }
             }
 
             cell.addEventListener('click', () => selectCell(i));
@@ -192,19 +223,23 @@
         if (cellsNow[selectedIndex]) cellsNow[selectedIndex].classList.add('selected');
     }
 
-    // 数字入力
+    // 数字入力（ここが色の反映に影響します）
     function pressNumber(num) {
         if (selectedIndex === null) return;
         
         const cells = document.querySelectorAll('.cell');
+        const targetCell = cells[selectedIndex];
+
         if (num === 0) {
             currentBoard[selectedIndex] = 0;
-            cells[selectedIndex].textContent = '';
-            cells[selectedIndex].classList.remove('input');
+            targetCell.textContent = '';
+            targetCell.classList.remove('input');
+            targetCell.removeAttribute('data-num'); // ★ 消去時に属性削除
         } else {
             currentBoard[selectedIndex] = num;
-            cells[selectedIndex].textContent = num;
-            cells[selectedIndex].classList.add('input');
+            targetCell.textContent = num;
+            targetCell.classList.add('input');
+            targetCell.setAttribute('data-num', String(num)); // ★ 入力時に属性を即座に付与
         }
     }
 
