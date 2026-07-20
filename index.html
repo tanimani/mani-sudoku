@@ -27,28 +27,28 @@
         }
         h1 { font-size: 1.5rem; color: #333; margin-bottom: 12px; }
         
-        /* コントロールバー（iPhone15等でスッキリ1列表示） */
+        /* コントロールバー */
         .controls {
             width: 90vw;
             max-width: 400px;
             display: flex;
-            gap: 6px;
+            gap: 4px;
             align-items: center;
             justify-content: space-between;
             margin-bottom: 12px;
             flex-wrap: nowrap;
         }
         .controls select, .controls button {
-            padding: 8px 6px;
+            padding: 7px 3px;
             border-radius: 8px;
             border: 1px solid #ccc;
             background: #fff;
-            font-size: 0.85rem;
+            font-size: 0.78rem; 
             font-weight: bold;
             white-space: nowrap;
             text-align: center;
         }
-        .controls select { flex: 1.2; }
+        .controls select { flex: 1.1; }
         .controls button {
             cursor: pointer;
             color: #fff;
@@ -56,6 +56,7 @@
             border: none;
             flex: 1;
         }
+        .controls button.save { background: #5856d6; }
         .controls button.check { background: #34c759; }
         .controls button.secondary { background: #ff3b30; }
 
@@ -234,6 +235,7 @@
             <option value="hard">むず</option>
             <option value="superHard">ちょーむず</option>
         </select>
+        <button id="saveBtn" class="save">一時保存</button>
         <button id="newPuzzleBtn">新規</button>
         <button id="checkBtn" class="check">チェック</button>
         <button id="resetBtn" class="secondary">リセット</button>
@@ -438,13 +440,93 @@
             alert('🎉 おめでとうございます！全問正解です！');
         }
     }
+    const STORAGE_KEY = 'mani_sudoku_saved_game';
 
+    // --- ローカルストレージ保存処理 ---
+    function saveGame() {
+        if (initialBoard.length === 0) return;
+
+        // Set型のメモデータを配列（Array）に変換して保存可能な形式にする
+        const serializableMemo = memoBoard.map(set => Array.from(set));
+
+        const gameState = {
+            initialBoard: initialBoard,
+            currentBoard: currentBoard,
+            currentAnswer: currentAnswer,
+            memoBoard: serializableMemo,
+            level: document.getElementById('levelSelect').value,
+            savedAt: new Date().toISOString()
+        };
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+            alert('💾 盤面を一時保存しました！');
+        } catch (e) {
+            alert('⚠️ 保存に失敗しました。');
+        }
+    }
+
+    // --- ローカルストレージ読み込み処理 ---
+    function loadGame() {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        if (!savedData) return false;
+
+        try {
+            const gameState = JSON.parse(savedData);
+            
+            initialBoard = gameState.initialBoard;
+            currentBoard = gameState.currentBoard;
+            currentAnswer = gameState.currentAnswer;
+            
+            // 配列から Set 型へ再変換
+            memoBoard = gameState.memoBoard.map(arr => new Set(arr));
+            
+            if (gameState.level) {
+                document.getElementById('levelSelect').value = gameState.level;
+            }
+
+            selectedIndex = null;
+            createBoard();
+            return true;
+        } catch (e) {
+            console.error('Failed to load saved game:', e);
+            return false;
+        }
+    }
+
+    // --- 保存データの消去 ---
+    function clearSaveData() {
+        localStorage.removeItem(STORAGE_KEY);
+    }
+
+    // 新しい問題生成時は保存データをクリア
+    function generateNewPuzzle() {
+        clearSaveData(); // 新規ゲーム作成時は前回の途中保存をリセット
+
+        const level = document.getElementById('levelSelect').value;
+        const { puzzle, answer } = SudokuEngine.generate(level);
+
+        initialBoard = [...puzzle];
+        currentBoard = [...puzzle];
+        currentAnswer = [...answer];
+        memoBoard = Array.from({ length: 81 }, () => new Set());
+        selectedIndex = null;
+        
+        createBoard();
+    }
+
+    // イベントリスナーの登録
+    document.getElementById('saveBtn').addEventListener('click', saveGame);
     document.getElementById('newPuzzleBtn').addEventListener('click', generateNewPuzzle);
     document.getElementById('resetBtn').addEventListener('click', resetBoard);
     document.getElementById('checkBtn').addEventListener('click', checkAnswer);
 
+    // 初期化（起動時に保存データがあればロード、無ければ新規作成）
     document.addEventListener('DOMContentLoaded', () => {
-        generateNewPuzzle();
+        const loaded = loadGame();
+        if (!loaded) {
+            generateNewPuzzle();
+        }
     });
 </script>
 </body>
